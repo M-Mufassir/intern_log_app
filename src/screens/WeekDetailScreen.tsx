@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../AppContext';
@@ -205,7 +206,8 @@ export default function WeekDetailScreen({ route }: any) {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60 }}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }}>
       <Text style={font.h1}>Week {weekNumber}</Text>
       <Text style={[font.small, { marginBottom: spacing.lg }]}>{wk.label}</Text>
 
@@ -359,6 +361,7 @@ export default function WeekDetailScreen({ route }: any) {
         onPress={doExport}
       />
       {exportedAt && <Text style={[font.small, { marginTop: spacing.sm, textAlign: 'center' }]}>Last exported {new Date(exportedAt).toLocaleString()}</Text>}
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

@@ -3,8 +3,9 @@ import { ActivityIndicator, View } from 'react-native';
 import { createNavigationContainerRef, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
+import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from './src/AppContext';
 import DashboardScreen from './src/screens/DashboardScreen';
 import LogEntryScreen from './src/screens/LogEntryScreen';
@@ -31,6 +32,10 @@ const navTheme = {
 
 function Root() {
   const { ready, profile } = useApp();
+
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
+  }, []);
 
   // Tapping a 5 pm daily reminder notification jumps straight into that day's LogEntry screen
   useEffect(() => {
@@ -60,7 +65,10 @@ function Root() {
   return (
     <NavigationContainer ref={navRef} theme={navTheme}>
       <Stack.Navigator
+        key={profile ? 'app-stack' : 'setup-stack'}
+        initialRouteName={profile ? 'Dashboard' : 'Onboarding'}
         screenOptions={{
+          statusBarStyle: 'dark',
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,
           headerTitleStyle: { fontWeight: '700', color: colors.text },
@@ -75,7 +83,7 @@ function Root() {
             <Stack.Screen name="LogEntry" component={LogEntryScreen} options={{ title: 'Daily log' }} />
             <Stack.Screen name="WeekDetail" component={WeekDetailScreen} options={{ title: 'Weekly form' }} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
-            <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ title: 'Edit profile' }} />
+            <Stack.Screen name="EditProfile" component={OnboardingScreen} options={{ title: 'Edit profile' }} />
           </>
         )}
       </Stack.Navigator>
@@ -85,7 +93,7 @@ function Root() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <AppProvider>
         <StatusBar style="dark" />
         <Root />

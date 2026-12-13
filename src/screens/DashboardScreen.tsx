@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -11,6 +11,7 @@ import { isAiConfigured } from '../ai/settings';
 import { listAllLogs, listAllWeekMeta, saveWeekSummary, upsertLog } from '../db/repo';
 import { exportFourWeekBundleZip, saveFileToFolder, shareZip } from '../pdf/report';
 import { Button, Card, Chip, SectionTitle } from '../components/ui';
+import { DeveloperFooter } from '../components/DeveloperFooter';
 import LogFlowChart from '../components/LogFlowChart';
 import { colors, dayTypeColor, font, radius, spacing } from '../theme';
 import { DAY_TYPE_PRESET, type DailyLog, type WeekMeta } from '../types';
@@ -31,7 +32,6 @@ import { confidentialityWarnings, hashWeekLogs, offlineWeekSummary } from '../ut
 
 export default function DashboardScreen() {
   const nav = useNavigation<any>();
-  const insets = useSafeAreaInsets();
   const { profile, ai, resyncReminders } = useApp();
   const [logs, setLogs] = useState<DailyLog[]>([]);
   const [weekMetaList, setWeekMetaList] = useState<WeekMeta[]>([]);
@@ -201,14 +201,15 @@ export default function DashboardScreen() {
   const ctaDate = started ? today : profile.startDate;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView
-        contentContainerStyle={{
-          padding: spacing.lg,
-          paddingTop: insets.top + spacing.md,
-          paddingBottom: 112 + insets.bottom,
-        }}
-      >
+    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={{
+            padding: spacing.lg,
+            paddingTop: spacing.md,
+            paddingBottom: 96,
+          }}
+        >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg }}>
           <View>
             <Text style={font.small}>{formatShort(today)}</Text>
@@ -535,17 +536,20 @@ export default function DashboardScreen() {
             })}
           </>
         )}
-      </ScrollView>
 
-      <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg + insets.bottom }}>
-        <Button
-          variant="accent"
-          title={todayLogged ? "Edit today's log" : started ? 'Log today' : 'Add a log'}
-          icon={<Ionicons name={todayLogged ? 'create-outline' : 'add-circle-outline'} size={20} color={colors.onPrimary} />}
-          onPress={() => nav.navigate('LogEntry', { date: ctaDate })}
-        />
+        <DeveloperFooter />
+        </ScrollView>
+
+        <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.md }}>
+          <Button
+            variant="accent"
+            title={todayLogged ? "Edit today's log" : started ? 'Log today' : 'Add a log'}
+            icon={<Ionicons name={todayLogged ? 'create-outline' : 'add-circle-outline'} size={20} color={colors.onPrimary} />}
+            onPress={() => nav.navigate('LogEntry', { date: ctaDate })}
+          />
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

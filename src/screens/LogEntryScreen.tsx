@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../AppContext';
@@ -313,8 +314,9 @@ export default function LogEntryScreen({ route }: any) {
   const catchUpIndex = catchUpQueue.indexOf(date);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {/* Catch-up queue progress bar */}
         {catchUpQueue.length > 0 && catchUpIndex >= 0 && (
           <Card style={{ backgroundColor: colors.accentTint, borderColor: colors.accent, marginBottom: spacing.md, padding: spacing.md }}>
@@ -572,6 +574,7 @@ export default function LogEntryScreen({ route }: any) {
           <Text style={[font.small, { color: colors.onPrimary, marginTop: spacing.md }]}>Tap anywhere to close</Text>
         </Pressable>
       </Modal>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

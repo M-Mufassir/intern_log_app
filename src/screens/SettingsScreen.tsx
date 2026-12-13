@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Alert, Image, Linking, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import { composeEntry, AiError } from '../ai/aiClient';
 import { DEFAULT_AI_SETTINGS, type AiProvider } from '../ai/settings';
 import { Button, Card, Chip, Field, SectionTitle } from '../components/ui';
 import { TimeField } from '../components/DateField';
+import { DeveloperFooter } from '../components/DeveloperFooter';
 import { colors, font, radius, spacing } from '../theme';
 import {
   applyParsedBackup,
@@ -198,15 +200,16 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60 }}>
-      <SectionTitle>Profile</SectionTitle>
-      <Card style={{ marginBottom: spacing.xl }}>
-        <Text style={font.h2}>{profile?.name}</Text>
-        <Text style={font.small}>
-          {profile?.studentId} · {profile?.internshipTitle}
-        </Text>
-        <Button variant="ghost" title="Edit profile / internship dates" onPress={() => nav.navigate('Onboarding', { edit: true })} style={{ marginTop: spacing.md }} />
-      </Card>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }}>
+        <SectionTitle>Profile</SectionTitle>
+        <Card style={{ marginBottom: spacing.xl }}>
+          <Text style={font.h2}>{profile?.name}</Text>
+          <Text style={font.small}>
+            {profile?.studentId} · {profile?.internshipTitle}
+          </Text>
+          <Button variant="ghost" title="Edit profile / internship dates" onPress={() => nav.navigate('EditProfile', { edit: true })} style={{ marginTop: spacing.md }} />
+        </Card>
 
       <SectionTitle>Daily reminder</SectionTitle>
       <Card style={{ marginBottom: spacing.xl }}>
@@ -345,6 +348,9 @@ export default function SettingsScreen() {
           style={{ marginTop: spacing.sm }}
         />
       </Card>
-    </ScrollView>
+
+      <DeveloperFooter style={{ marginTop: spacing.lg }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
