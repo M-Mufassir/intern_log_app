@@ -11,7 +11,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, font, radius, spacing } from '../theme';
+import { colors, font, radius, shadow, spacing } from '../theme';
 
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -35,29 +35,44 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const inactive = disabled || loading;
+  const isGhost = variant === 'ghost';
+  const textColor = isGhost ? colors.primary : colors.onPrimary;
   const content = (
     <View style={styles.btnInner}>
-      {loading ? <ActivityIndicator color={colors.text} /> : icon}
-      <Text style={[styles.btnText, variant === 'ghost' && { color: colors.primarySoft }]}>{title}</Text>
+      {loading ? <ActivityIndicator color={textColor} /> : icon}
+      <Text style={[styles.btnText, { color: textColor }]}>{title}</Text>
     </View>
   );
   return (
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      style={({ pressed }) => [{ opacity: inactive ? 0.5 : pressed ? 0.85 : 1 }, style]}
+      style={({ pressed }) => [{ opacity: inactive ? 0.5 : pressed ? 0.88 : 1 }, style]}
     >
       {variant === 'primary' ? (
-        <LinearGradient colors={[colors.primary, colors.primarySoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.btn}>
+        <LinearGradient
+          colors={[colors.primary, colors.primarySoft]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.btn}
+        >
+          {content}
+        </LinearGradient>
+      ) : variant === 'accent' ? (
+        <LinearGradient
+          colors={[colors.orange, colors.orangeDeep]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.btn, shadow.cta]}
+        >
           {content}
         </LinearGradient>
       ) : (
         <View
           style={[
             styles.btn,
-            variant === 'ghost' && { borderWidth: 1, borderColor: colors.border },
-            variant === 'danger' && { backgroundColor: '#7F1D1D' },
-            variant === 'accent' && { backgroundColor: colors.orange },
+            isGhost && { backgroundColor: colors.primaryTint, borderWidth: 1, borderColor: colors.primaryBorder },
+            variant === 'danger' && { backgroundColor: colors.danger },
           ]}
         >
           {content}
@@ -92,7 +107,7 @@ export function Field({
 export function Chip({
   label,
   active,
-  color = colors.primarySoft,
+  color = colors.primary,
   onPress,
 }: {
   label: string;
@@ -105,10 +120,15 @@ export function Chip({
       onPress={onPress}
       style={[
         styles.chip,
-        { borderColor: active ? color : colors.border, backgroundColor: active ? color + '33' : 'transparent' },
+        {
+          borderColor: active ? color : colors.border,
+          backgroundColor: active ? color + '18' : colors.surface,
+        },
       ]}
     >
-      <Text style={{ color: active ? colors.text : colors.textDim, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: active ? color : colors.textDim, fontSize: 13, fontWeight: active ? '700' : '600' }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -129,10 +149,11 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadow.card,
   },
   btn: { borderRadius: radius.md, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  btnText: { color: colors.text, fontWeight: '700', fontSize: 15 },
+  btnText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 6, textTransform: 'uppercase' },
   input: {
     backgroundColor: colors.surfaceAlt,

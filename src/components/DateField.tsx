@@ -74,7 +74,7 @@ export function DateField({
                 value={current}
                 mode="date"
                 display="inline"
-                themeVariant="dark"
+                themeVariant="light"
                 minimumDate={safeMin}
                 maximumDate={safeMax}
                 onChange={(_e, d) => {
@@ -142,7 +142,7 @@ export function TimeField({
                 value={current}
                 mode="time"
                 display="spinner"
-                themeVariant="dark"
+                themeVariant="light"
                 onChange={(_e, d) => {
                   if (d) onChange(d.getHours(), d.getMinutes());
                 }}
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
@@ -194,5 +194,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  doneText: { color: colors.text, fontWeight: '700', fontSize: 15 },
+  doneText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

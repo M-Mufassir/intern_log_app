@@ -78,10 +78,15 @@ export default function OnboardingScreen({ route }: any) {
         keyboardShouldPersistTaps="handled"
       >
         {!editing && (
-          <LinearGradient colors={[colors.primary, colors.bg]} style={{ borderRadius: 24, padding: spacing.xl, marginBottom: spacing.xl }}>
-            <Text style={{ color: colors.accent, fontFamily: 'monospace', fontSize: 12 }}>{'> init intern_diary()'}</Text>
-            <Text style={[font.h1, { marginTop: 8 }]}>Welcome, intern.</Text>
-            <Text style={[font.body, { color: colors.textDim, marginTop: 6 }]}>
+          <LinearGradient
+            colors={[colors.primaryDeep, colors.primarySoft, colors.accent]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ borderRadius: 24, padding: spacing.xl, marginBottom: spacing.xl }}
+          >
+            <Text style={{ color: colors.onPrimarySoft, fontFamily: 'monospace', fontSize: 12 }}>{'> init intern_diary()'}</Text>
+            <Text style={[font.h1, { color: colors.onPrimary, marginTop: 8 }]}>Welcome, intern.</Text>
+            <Text style={[font.body, { color: colors.onPrimarySoft, marginTop: 6 }]}>
               Tell me about your internship once. Everything stays on this phone and fills Form I-3A automatically.
             </Text>
           </LinearGradient>
@@ -105,7 +110,7 @@ export default function OnboardingScreen({ route }: any) {
         </View>
 
         {scheduleChanged && (
-          <Card style={{ borderColor: colors.warn, marginBottom: spacing.lg }}>
+          <Card style={{ backgroundColor: colors.warnTint, borderColor: colors.warnBorder, marginBottom: spacing.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <Ionicons name="warning-outline" size={18} color={colors.warn} />
               <Text style={[font.body, { color: colors.warn, fontWeight: '700' }]}>Week numbering will shift</Text>

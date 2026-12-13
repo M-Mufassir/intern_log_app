@@ -5,18 +5,18 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#070B24",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F2F5FA",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#070B24"
+      "backgroundColor": "#F2F5FA"
     },
     "android": {
       "package": "com.interndiary.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#070B24",
+        "backgroundColor": "#1D4ED8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -34,7 +34,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#3B4CCA"
+          "color": "#1D4ED8"
         }
       ],
       [

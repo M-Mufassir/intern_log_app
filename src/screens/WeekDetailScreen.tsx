@@ -210,7 +210,7 @@ export default function WeekDetailScreen({ route }: any) {
       <Text style={[font.small, { marginBottom: spacing.lg }]}>{wk.label}</Text>
 
       {missing.length > 0 && (
-        <Card style={{ borderColor: colors.warn, marginBottom: spacing.lg }}>
+        <Card style={{ backgroundColor: colors.warnTint, borderColor: colors.warnBorder, marginBottom: spacing.lg }}>
           <Text style={[font.body, { color: colors.warn, fontWeight: '700' }]}>{missing.length} day(s) not logged yet</Text>
           <Text style={font.small}>Tap a day below to add it before exporting.</Text>
         </Card>
@@ -221,7 +221,7 @@ export default function WeekDetailScreen({ route }: any) {
         <Card style={{ marginBottom: spacing.lg }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name={aiSummary ? 'sparkles' : 'document-text-outline'} size={16} color={colors.accent} />
+              <Ionicons name={aiSummary ? 'sparkles' : 'document-text-outline'} size={16} color={colors.primary} />
               <Text style={[font.h2, { fontSize: 15 }]}>
                 {aiSummary ? (summaryStale ? 'Week AI summary (outdated)' : 'Week AI summary') : 'Week summary preview'}
               </Text>
@@ -233,7 +233,7 @@ export default function WeekDetailScreen({ route }: any) {
           <Button
             variant="ghost"
             title={aiSummary ? 'Refresh AI summary' : 'Generate AI summary'}
-            icon={<Ionicons name="sparkles-outline" size={16} color={colors.primarySoft} />}
+            icon={<Ionicons name="sparkles-outline" size={16} color={colors.primary} />}
             loading={busy === 'summary'}
             onPress={generateSummary}
           />
@@ -276,7 +276,7 @@ export default function WeekDetailScreen({ route }: any) {
                       borderRadius: radius.pill,
                     }}
                   >
-                    <Text style={{ color: '#070B24', fontSize: 11, fontWeight: '800' }}>Log holiday</Text>
+                    <Text style={{ color: colors.onPrimary, fontSize: 11, fontWeight: '800' }}>Log holiday</Text>
                   </Pressable>
                 </View>
               )}
@@ -299,7 +299,7 @@ export default function WeekDetailScreen({ route }: any) {
       <Card style={{ marginBottom: spacing.lg }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={font.body}>Include proof photos</Text>
-          <Switch value={includePhotos} onValueChange={setIncludePhotos} trackColor={{ true: colors.primarySoft, false: colors.border }} />
+          <Switch value={includePhotos} onValueChange={setIncludePhotos} trackColor={{ true: colors.primarySoft, false: colors.mutedBar }} thumbColor={colors.surface} />
         </View>
 
         <View style={{ height: 1, backgroundColor: colors.border, marginVertical: spacing.md }} />
@@ -309,12 +309,12 @@ export default function WeekDetailScreen({ route }: any) {
             <Text style={font.body}>Place scanned signature in PDF</Text>
             <Text style={font.small}>Optional — confirm with your faculty first; leave OFF if original ink signature is required.</Text>
           </View>
-          <Switch value={includeSignature} onValueChange={toggleSignature} trackColor={{ true: colors.primarySoft, false: colors.border }} />
+          <Switch value={includeSignature} onValueChange={toggleSignature} trackColor={{ true: colors.primarySoft, false: colors.mutedBar }} thumbColor={colors.surface} />
         </View>
 
         {includeSignature && Boolean(profile.signatureUri) && (
           <View style={{ marginTop: spacing.md }}>
-            <View style={{ backgroundColor: '#fff', borderRadius: radius.sm, padding: 6, height: 54, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm }}>
+            <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, padding: 6, height: 54, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm }}>
               <Image source={{ uri: profile.signatureUri }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
             </View>
             <DateField
@@ -347,14 +347,14 @@ export default function WeekDetailScreen({ route }: any) {
       <Button
         variant="ghost"
         title="Preview / Print"
-        icon={<Ionicons name="eye-outline" size={18} color={colors.primarySoft} />}
+        icon={<Ionicons name="eye-outline" size={18} color={colors.primary} />}
         loading={busy === 'preview'}
         onPress={preview}
         style={{ marginBottom: spacing.md }}
       />
       <Button
         title="Export PDF"
-        icon={<Ionicons name="download-outline" size={18} color={colors.text} />}
+        icon={<Ionicons name="download-outline" size={18} color={colors.onPrimary} />}
         loading={busy === 'export'}
         onPress={doExport}
       />

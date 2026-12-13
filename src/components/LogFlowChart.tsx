@@ -12,7 +12,7 @@ const LEGEND: [string, string][] = [
   ['Leave', dayTypeColor.leave],
   ['Sick', dayTypeColor.sick],
   ['Exam', dayTypeColor.exam],
-  ['Missed', colors.border],
+  ['Missed', colors.mutedBar],
 ];
 
 /** Horizontally scrollable bar chart: one bar per working day, height = words written, colour = day type. */
@@ -44,7 +44,7 @@ export default function LogFlowChart({
       if (words > peak) peak = words;
       items.push({
         value: words,
-        frontColor: log ? (dayTypeColor[log.dayType] ?? colors.primarySoft) : colors.border,
+        frontColor: log ? (dayTypeColor[log.dayType] ?? colors.primarySoft) : colors.mutedBar,
         label: `${dt.getDate()}/${dt.getMonth() + 1}`,
         onPress: onSelectDate ? () => onSelectDate(d) : undefined,
       });

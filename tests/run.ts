@@ -272,11 +272,11 @@ test('ZIP backup & restore roundtrip preserves full week, captions, order, summa
     app: 'intern-diary',
     exportedAt: '2026-08-28T12:00:00.000Z',
     profile: {
-      name: 'Mohamed Mufassir Riswan',
-      studentId: 'IT23650848',
-      internshipTitle: 'Enterprise Solutions Intern',
+      name: 'Kavindu Perera',
+      studentId: 'IT23001234',
+      internshipTitle: 'Network & Systems Engineering Intern',
       specialisation: 'Computer Systems Engineering',
-      supervisorName: 'Mr. Perera',
+      supervisorName: 'Mr. Silva',
       startDate: '2026-08-10',
       durationMonths: 6,
       useSignature: false,
@@ -330,7 +330,7 @@ test('ZIP backup & restore roundtrip preserves full week, captions, order, summa
 
   const restored = await parseBackupZipBase64(zipB64);
   assert.equal(restored.format, 'zip-v2');
-  assert.equal(restored.profile?.studentId, 'IT23650848');
+  assert.equal(restored.profile?.studentId, 'IT23001234');
   assert.equal(restored.logs.length, 2);
   assert.equal(restored.photoCount, 2);
   assert.equal(restored.hasSignature, true);

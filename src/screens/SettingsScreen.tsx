@@ -217,7 +217,7 @@ export default function SettingsScreen() {
               Sends a local notification on workdays at {formatReminderTime(reminders.hour, reminders.minute)}. Cancelled automatically once you log today.
             </Text>
           </View>
-          <Switch value={reminders.enabled} onValueChange={toggleReminders} trackColor={{ true: colors.primarySoft, false: colors.border }} />
+          <Switch value={reminders.enabled} onValueChange={toggleReminders} trackColor={{ true: colors.primarySoft, false: colors.mutedBar }} thumbColor={colors.surface} />
         </View>
 
         <TimeField
@@ -234,7 +234,8 @@ export default function SettingsScreen() {
             value={reminders.skipHolidays}
             disabled={!reminders.enabled}
             onValueChange={toggleSkipHolidays}
-            trackColor={{ true: colors.primarySoft, false: colors.border }}
+            trackColor={{ true: colors.primarySoft, false: colors.mutedBar }}
+            thumbColor={colors.surface}
           />
         </View>
 
@@ -249,7 +250,7 @@ export default function SettingsScreen() {
 
       <SectionTitle>Supervisor signature (optional)</SectionTitle>
       <Card style={{ marginBottom: spacing.xl }}>
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.sm }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.sm, backgroundColor: colors.warnTint, borderWidth: 1, borderColor: colors.warnBorder, borderRadius: radius.sm, padding: spacing.sm }}>
           <Ionicons name="information-circle-outline" size={18} color={colors.warn} style={{ marginTop: 1 }} />
           <Text style={[font.small, { color: colors.warn, flex: 1 }]}>
             Optional: confirm with SLIIT Faculty of Computing whether a photographed signature is accepted. Some faculties require an original wet signature on each printout.
@@ -260,7 +261,9 @@ export default function SettingsScreen() {
           <>
             <View
               style={{
-                backgroundColor: '#fff',
+                backgroundColor: colors.surface,
+                borderWidth: 1,
+                borderColor: colors.border,
                 borderRadius: radius.md,
                 padding: 8,
                 height: 64,
@@ -276,7 +279,8 @@ export default function SettingsScreen() {
               <Switch
                 value={Boolean(profile.useSignature)}
                 onValueChange={(v) => updateSignature(profile.signatureUri ?? '', v)}
-                trackColor={{ true: colors.primarySoft, false: colors.border }}
+                trackColor={{ true: colors.primarySoft, false: colors.mutedBar }}
+                thumbColor={colors.surface}
               />
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -288,7 +292,7 @@ export default function SettingsScreen() {
           <Button
             variant="ghost"
             title="Photograph / pick supervisor signature"
-            icon={<Ionicons name="create-outline" size={18} color={colors.primarySoft} />}
+            icon={<Ionicons name="create-outline" size={18} color={colors.primary} />}
             onPress={captureSignature}
           />
         )}
@@ -326,7 +330,7 @@ export default function SettingsScreen() {
         </Text>
         <Button
           title="Export full backup (.zip)"
-          icon={<Ionicons name="cloud-upload-outline" size={18} color={colors.text} />}
+          icon={<Ionicons name="cloud-upload-outline" size={18} color={colors.onPrimary} />}
           loading={busyBackup === 'export'}
           disabled={busyBackup === 'restore'}
           onPress={exportZipBackup}
@@ -334,7 +338,7 @@ export default function SettingsScreen() {
         <Button
           variant="ghost"
           title="Restore from backup (.zip / .json)"
-          icon={<Ionicons name="cloud-download-outline" size={18} color={colors.primarySoft} />}
+          icon={<Ionicons name="cloud-download-outline" size={18} color={colors.primary} />}
           loading={busyBackup === 'restore'}
           disabled={busyBackup === 'export'}
           onPress={restoreBackup}

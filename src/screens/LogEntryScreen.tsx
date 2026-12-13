@@ -317,7 +317,7 @@ export default function LogEntryScreen({ route }: any) {
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         {/* Catch-up queue progress bar */}
         {catchUpQueue.length > 0 && catchUpIndex >= 0 && (
-          <Card style={{ borderColor: colors.accent, marginBottom: spacing.md, padding: spacing.md }}>
+          <Card style={{ backgroundColor: colors.accentTint, borderColor: colors.accent, marginBottom: spacing.md, padding: spacing.md }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View>
                 <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 13 }}>
@@ -327,7 +327,7 @@ export default function LogEntryScreen({ route }: any) {
               </View>
               {catchUpQueue.length > 1 && (
                 <Pressable onPress={() => advanceOrExit(date)} hitSlop={8}>
-                  <Text style={{ color: colors.textDim, fontWeight: '700', fontSize: 13 }}>Skip →</Text>
+                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Skip →</Text>
                 </Pressable>
               )}
             </View>
@@ -338,7 +338,7 @@ export default function LogEntryScreen({ route }: any) {
 
         {/* Sri Lankan Holiday preset auto-suggestion */}
         {showHolidayBanner && holiday && (
-          <Card style={{ borderColor: colors.holiday, backgroundColor: '#19143A', marginBottom: spacing.md }}>
+          <Card style={{ borderColor: colors.holidayBorder, backgroundColor: colors.holidayTint, marginBottom: spacing.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
               <Ionicons name={holiday.isPoya ? 'moon-outline' : 'calendar'} size={16} color={colors.holiday} />
               <Text style={{ color: colors.holiday, fontWeight: '800', fontSize: 13 }}>
@@ -396,7 +396,7 @@ export default function LogEntryScreen({ route }: any) {
               <Button
                 style={{ flex: 1 }}
                 title="Write with AI"
-                icon={<Ionicons name="sparkles" size={18} color={colors.text} />}
+                icon={<Ionicons name="sparkles" size={18} color={colors.onPrimary} />}
                 loading={busy === 'compose'}
                 onPress={runCompose}
               />
@@ -431,7 +431,7 @@ export default function LogEntryScreen({ route }: any) {
           <Button
             variant="ghost"
             title="Proof-read my text with AI"
-            icon={<Ionicons name="checkmark-done" size={18} color={colors.primarySoft} />}
+            icon={<Ionicons name="checkmark-done" size={18} color={colors.primary} />}
             loading={busy === 'polish'}
             disabled={!finalText.trim()}
             onPress={runPolish}
@@ -440,7 +440,7 @@ export default function LogEntryScreen({ route }: any) {
         )}
 
         {aiQuestions.length > 0 && (
-          <Card style={{ borderColor: colors.warn, marginBottom: spacing.lg }}>
+          <Card style={{ backgroundColor: colors.warnTint, borderColor: colors.warnBorder, marginBottom: spacing.lg }}>
             <Text style={[font.h2, { color: colors.warn, marginBottom: 6 }]}>The AI needs more detail</Text>
             {aiQuestions.map((q, i) => (
               <Text key={i} style={[font.body, { marginBottom: 4 }]}>• {q}</Text>
@@ -537,10 +537,11 @@ export default function LogEntryScreen({ route }: any) {
           <Pressable
             onPress={addPhoto}
             style={{
+              backgroundColor: colors.primaryTint,
               borderRadius: radius.md,
-              borderWidth: 1,
+              borderWidth: 1.5,
               borderStyle: 'dashed',
-              borderColor: colors.border,
+              borderColor: colors.primaryBorder,
               paddingVertical: 16,
               alignItems: 'center',
               justifyContent: 'center',
@@ -549,8 +550,8 @@ export default function LogEntryScreen({ route }: any) {
               marginBottom: spacing.xl,
             }}
           >
-            <Ionicons name="camera-outline" size={22} color={colors.accent} />
-            <Text style={[font.body, { color: colors.accent, fontWeight: '700' }]}>Add proof photo ({images.length}/{MAX_IMAGES_PER_DAY})</Text>
+            <Ionicons name="camera-outline" size={22} color={colors.primary} />
+            <Text style={[font.body, { color: colors.primary, fontWeight: '700' }]}>Add proof photo ({images.length}/{MAX_IMAGES_PER_DAY})</Text>
           </Pressable>
         )}
         {images.length >= MAX_IMAGES_PER_DAY && <View style={{ height: spacing.md }} />}
@@ -568,7 +569,7 @@ export default function LogEntryScreen({ route }: any) {
           {previewUri && (
             <Image source={{ uri: previewUri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md }} resizeMode="contain" />
           )}
-          <Text style={[font.small, { marginTop: spacing.md }]}>Tap anywhere to close</Text>
+          <Text style={[font.small, { color: colors.onPrimary, marginTop: spacing.md }]}>Tap anywhere to close</Text>
         </Pressable>
       </Modal>
     </KeyboardAvoidingView>

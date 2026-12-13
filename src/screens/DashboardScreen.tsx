@@ -214,29 +214,44 @@ export default function DashboardScreen() {
             <Text style={font.small}>{formatShort(today)}</Text>
             <Text style={font.h1}>Hi, {first}</Text>
           </View>
-          <Pressable onPress={() => nav.navigate('Settings')} hitSlop={12}>
-            <Ionicons name="settings-outline" size={24} color={colors.textDim} />
+          <Pressable
+            onPress={() => nav.navigate('Settings')}
+            hitSlop={12}
+            style={{
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: radius.pill,
+              padding: 9,
+            }}
+          >
+            <Ionicons name="settings-outline" size={22} color={colors.primary} />
           </Pressable>
         </View>
 
-        <LinearGradient colors={[colors.primary, '#1B2370']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg }}>
-          <Text style={{ color: colors.accent, fontFamily: 'monospace', fontSize: 12 }}>
+        <LinearGradient
+          colors={[colors.primaryDeep, colors.primarySoft, colors.accent]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg }}
+        >
+          <Text style={{ color: colors.onPrimarySoft, fontFamily: 'monospace', fontSize: 12 }}>
             {'> week ' + stats.currentWeek + ' / ' + stats.weeks}
           </Text>
-          <Text style={[font.h2, { marginTop: 6 }]}>{profile.internshipTitle}</Text>
+          <Text style={[font.h2, { color: colors.onPrimary, marginTop: 6 }]}>{profile.internshipTitle}</Text>
           <View style={{ flexDirection: 'row', marginTop: spacing.lg }}>
             <Stat label="Days logged" value={`${stats.logged}/${stats.elapsed}`} />
             <Stat label="Streak" value={`${stats.streak}d`} />
             <Stat label="Complete" value={`${pct}%`} />
           </View>
-          <View style={{ height: 6, backgroundColor: '#ffffff22', borderRadius: 3, marginTop: spacing.md }}>
-            <View style={{ width: `${pct}%`, height: 6, backgroundColor: colors.accent, borderRadius: 3 }} />
+          <View style={{ height: 7, backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 4, marginTop: spacing.md }}>
+            <View style={{ width: `${pct}%`, height: 7, backgroundColor: colors.onPrimary, borderRadius: 4 }} />
           </View>
         </LinearGradient>
 
         {/* Missed-day catch-up banner */}
         {stats.missed.length > 0 && (
-          <Card style={{ borderColor: colors.warn, marginBottom: spacing.lg, backgroundColor: '#1B1934' }}>
+          <Card style={{ borderColor: colors.warnBorder, marginBottom: spacing.lg, backgroundColor: colors.warnTint }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -258,7 +273,7 @@ export default function DashboardScreen() {
                   borderRadius: radius.pill,
                 }}
               >
-                <Text style={{ color: '#070B24', fontWeight: '800', fontSize: 12 }}>Catch up →</Text>
+                <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 12 }}>Catch up →</Text>
               </Pressable>
             </View>
 
@@ -271,14 +286,14 @@ export default function DashboardScreen() {
                       onPress={() => nav.navigate('LogEntry', { date: d, catchUpDates: stats.missed })}
                       style={{
                         borderWidth: 1,
-                        borderColor: hol ? colors.holiday : colors.border,
-                        backgroundColor: hol ? colors.holiday + '22' : colors.surfaceAlt,
+                        borderColor: hol ? colors.holidayBorder : colors.border,
+                        backgroundColor: hol ? colors.holidayTint : colors.surface,
                         borderRadius: radius.pill,
                         paddingHorizontal: 10,
                         paddingVertical: 5,
                       }}
                     >
-                      <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>
+                      <Text style={{ color: hol ? colors.holiday : colors.text, fontSize: 12, fontWeight: '600' }}>
                         {formatShort(d)}
                         {hol ? ` · ${hol.isPoya ? 'Poya' : 'Holiday'}` : ''}
                       </Text>
@@ -293,7 +308,7 @@ export default function DashboardScreen() {
                           paddingVertical: 5,
                         }}
                       >
-                        <Text style={{ color: '#070B24', fontSize: 11, fontWeight: '800' }}>1-tap</Text>
+                        <Text style={{ color: colors.onPrimary, fontSize: 11, fontWeight: '800' }}>1-tap</Text>
                       </Pressable>
                     )}
                   </View>
@@ -354,7 +369,7 @@ export default function DashboardScreen() {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                           <Text style={font.h2}>Week {w}</Text>
                           {meta?.exportedAt && (
-                            <View style={{ backgroundColor: colors.success + '22', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
+                            <View style={{ backgroundColor: colors.successTint, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
                               <Text style={{ color: colors.success, fontSize: 10, fontWeight: '700' }}>Exported</Text>
                             </View>
                           )}
@@ -382,9 +397,7 @@ export default function DashboardScreen() {
                                 height: 8,
                                 borderRadius: 4,
                                 marginRight: 6,
-                                backgroundColor: log ? dayTypeColor[log.dayType] : 'transparent',
-                                borderWidth: log ? 0 : 1,
-                                borderColor: future ? colors.surfaceAlt : colors.border,
+                                backgroundColor: log ? dayTypeColor[log.dayType] : future ? colors.surfaceAlt : colors.mutedBar,
                               }}
                             />
                           );
@@ -417,16 +430,16 @@ export default function DashboardScreen() {
                               paddingVertical: 3,
                               borderRadius: radius.pill,
                               borderWidth: 1,
-                              borderColor: colors.border,
-                              backgroundColor: colors.surfaceAlt,
+                              borderColor: colors.primaryBorder,
+                              backgroundColor: colors.primaryTint,
                             }}
                           >
                             {summarisingWeek === w ? (
-                              <ActivityIndicator size="small" color={colors.accent} />
+                              <ActivityIndicator size="small" color={colors.primary} />
                             ) : (
                               <>
-                                <Ionicons name={hasAiSummary ? 'refresh' : 'sparkles-outline'} size={12} color={colors.primarySoft} />
-                                <Text style={{ color: colors.primarySoft, fontSize: 11, fontWeight: '700' }}>
+                                <Ionicons name={hasAiSummary ? 'refresh' : 'sparkles-outline'} size={12} color={colors.primary} />
+                                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>
                                   {hasAiSummary ? 'Refresh' : 'AI summarise'}
                                 </Text>
                               </>
@@ -451,7 +464,7 @@ export default function DashboardScreen() {
               </Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: profile.signatureUri ? spacing.sm : 0 }}>
                 <Text style={font.body}>Include proof photos</Text>
-                <Switch value={bundlePhotos} onValueChange={setBundlePhotos} trackColor={{ true: colors.primarySoft, false: colors.border }} />
+                <Switch value={bundlePhotos} onValueChange={setBundlePhotos} trackColor={{ true: colors.primarySoft, false: colors.mutedBar }} thumbColor={colors.surface} />
               </View>
               {Boolean(profile.signatureUri) && (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -459,7 +472,7 @@ export default function DashboardScreen() {
                     <Text style={font.body}>Include scanned signature</Text>
                     <Text style={font.small}>Optional — confirm faculty policy first.</Text>
                   </View>
-                  <Switch value={bundleSignature} onValueChange={setBundleSignature} trackColor={{ true: colors.primarySoft, false: colors.border }} />
+                  <Switch value={bundleSignature} onValueChange={setBundleSignature} trackColor={{ true: colors.primarySoft, false: colors.mutedBar }} thumbColor={colors.surface} />
                 </View>
               )}
             </Card>
@@ -497,11 +510,11 @@ export default function DashboardScreen() {
                             borderRadius: radius.sm,
                             borderWidth: 1,
                             borderColor: full ? colors.success : colors.border,
-                            backgroundColor: full ? colors.success + '18' : colors.surfaceAlt,
+                            backgroundColor: full ? colors.successTint : colors.surfaceAlt,
                             alignItems: 'center',
                           }}
                         >
-                          <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>W{wn}</Text>
+                          <Text style={{ color: full ? colors.success : colors.text, fontSize: 12, fontWeight: '700' }}>W{wn}</Text>
                           <Text style={{ color: colors.textDim, fontSize: 10 }}>
                             {dLogged}/{wk.workdays.length}
                           </Text>
@@ -512,7 +525,7 @@ export default function DashboardScreen() {
 
                   <Button
                     title={isBusy ? bundleBusy.label : `Export ${b.weekNumbers.length}-Week ZIP`}
-                    icon={<Ionicons name="archive-outline" size={18} color={colors.text} />}
+                    icon={<Ionicons name="archive-outline" size={18} color={colors.onPrimary} />}
                     loading={isBusy}
                     disabled={bundleBusy !== null && !isBusy}
                     onPress={() => runBundleExport(b.setNumber)}
@@ -528,7 +541,7 @@ export default function DashboardScreen() {
         <Button
           variant="accent"
           title={todayLogged ? "Edit today's log" : started ? 'Log today' : 'Add a log'}
-          icon={<Ionicons name={todayLogged ? 'create-outline' : 'add-circle-outline'} size={20} color={colors.text} />}
+          icon={<Ionicons name={todayLogged ? 'create-outline' : 'add-circle-outline'} size={20} color={colors.onPrimary} />}
           onPress={() => nav.navigate('LogEntry', { date: ctaDate })}
         />
       </View>
@@ -539,8 +552,8 @@ export default function DashboardScreen() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{value}</Text>
-      <Text style={{ color: '#C8CFFF', fontSize: 11 }}>{label}</Text>
+      <Text style={{ color: colors.onPrimary, fontSize: 20, fontWeight: '800' }}>{value}</Text>
+      <Text style={{ color: colors.onPrimarySoft, fontSize: 11 }}>{label}</Text>
     </View>
   );
 }
