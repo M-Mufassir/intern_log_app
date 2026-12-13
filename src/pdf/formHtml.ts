@@ -6,7 +6,8 @@
 
 import { SLIIT_LOGO_DATA_URI } from '../assets/logoBase64';
 import { FORM_FONT_CSS } from './fontsBase64';
-import type { FormRow, WeekFormData } from '../types';
+import { FORM_FONT_METRICS } from './fontMetrics';
+import type { FormImage, FormRow, WeekFormData } from '../types';
 
 // ---------- layout constants (measured from the template) ----------
 const L = {
@@ -33,15 +34,19 @@ const L = {
 const COMMENTS_BLOCK_H =
   L.gapBeforeComments + L.commentsHeaderH + L.commentsBodyH + L.gapBeforeSignature + L.signatureH;
 
-// ---------- content size estimation (used for pagination) ----------
+// ---------- exact font-metric measurement (Source Sans 3 hmtx widths) ----------
 const DETAILS_W = L.tableRight - L.dateColRight; // 6.43in
-const CHARS_PER_LINE = 96; // conservative for 9pt Source Sans in 6.28in
+const TEXT_INNER_W = DETAILS_W - 0.19; // 6.24in (0.16in horiz padding + conservative kerning margin)
+const BODY_FONT_PT = 9;
 const LINE_H = 0.158;
 const PARA_GAP = 0.04;
 const CELL_PAD_V = 0.14; // top + bottom padding
 export const IMG_W = 1.2;
 export const IMG_H = 0.9; // 4:3 - every proof photo is cropped to this ratio
 const IMG_GAP = 0.06;
+const CAPTION_FONT_PT = 7;
+const CAPTION_LINE_H = 0.115;
+const CAPTION_TOP_GAP = 0.03;
 const IMGS_PER_LINE = Math.max(1, Math.floor((DETAILS_W - 0.16 + IMG_GAP) / (IMG_W + IMG_GAP))); // = 5 per line
 export const MAX_IMAGES_PER_DAY = 5;
 
@@ -53,24 +58,101 @@ function esc(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
+export function normalizeImages(images: (string | FormImage)[]): FormImage[] {
+  return images.map((img) => (typeof img === 'string' ? { uri: img, caption: '' } : { uri: img.uri, caption: img.caption ?? '' }));
+}
+
+function charWidthIn(ch: string, fontPt: number): number {
+  const known = FORM_FONT_METRICS.widths[ch];
+  let units = known;
+  if (units === undefined) {
+    const cp = ch.codePointAt(0) ?? 0;
+    // Non-Latin glyphs (e.g. Sinhala/Tamil/CJK/emoji) tend to be wider than Latin average
+    units = cp > 0x024f ? Math.round(FORM_FONT_METRICS.defaultWidth * 1.55) : FORM_FONT_METRICS.defaultWidth;
+  }
+  return (units / FORM_FONT_METRICS.unitsPerEm) * (fontPt / 72);
+}
+
+function wordWidthIn(word: string, fontPt: number): number {
+  let sum = 0;
+  for (const ch of word) sum += charWidthIn(ch, fontPt);
+  return sum;
+}
+
+/**
+ * Measures the exact number of wrapped lines for a paragraph using Source Sans 3 glyph advance widths
+ * and word-boundary wrapping (matching CSS `overflow-wrap: anywhere` for overlong words/URLs).
+ */
+export function measureParagraphLines(paragraph: string, maxWidthIn = TEXT_INNER_W, fontPt = BODY_FONT_PT): number {
+  const trimmed = paragraph.trim();
+  if (!trimmed) return 1;
+  const words = trimmed.split(/\s+/);
+  const spaceW = charWidthIn(' ', fontPt);
+  let lines = 1;
+  let lineW = 0;
+
+  for (const word of words) {
+    const wW = wordWidthIn(word, fontPt);
+    if (wW > maxWidthIn) {
+      if (lineW > 0) {
+        lines++;
+        lineW = 0;
+      }
+      for (const ch of word) {
+        const cW = charWidthIn(ch, fontPt);
+        if (lineW + cW > maxWidthIn && lineW > 0) {
+          lines++;
+          lineW = cW;
+        } else {
+          lineW += cW;
+        }
+      }
+    } else if (lineW === 0) {
+      lineW = wW;
+    } else if (lineW + spaceW + wW <= maxWidthIn) {
+      lineW += spaceW + wW;
+    } else {
+      lines++;
+      lineW = wW;
+    }
+  }
+  return lines;
+}
+
 function textHeight(lines: string[]): number {
   let h = 0;
   for (const p of lines) {
-    const n = Math.max(1, Math.ceil(p.length / CHARS_PER_LINE));
+    const n = measureParagraphLines(p, TEXT_INNER_W, BODY_FONT_PT);
     h += n * LINE_H + PARA_GAP;
   }
   return h;
 }
 
-function imagesHeight(count: number): number {
-  if (count <= 0) return 0;
-  const rows = Math.ceil(count / IMGS_PER_LINE);
-  return rows * IMG_H + (rows - 1) * IMG_GAP + 0.08;
+function imagesHeight(images: FormImage[]): number {
+  if (!images.length) return 0;
+  let total = 0.08; // margin-top of .imgs
+  const rowCount = Math.ceil(images.length / IMGS_PER_LINE);
+  for (let r = 0; r < rowCount; r++) {
+    const slice = images.slice(r * IMGS_PER_LINE, (r + 1) * IMGS_PER_LINE);
+    let maxCapLines = 0;
+    for (const img of slice) {
+      const cap = img.caption?.trim();
+      if (cap) {
+        maxCapLines = Math.max(maxCapLines, measureParagraphLines(cap, IMG_W - 0.04, CAPTION_FONT_PT));
+      }
+    }
+    total += IMG_H + (maxCapLines > 0 ? CAPTION_TOP_GAP + maxCapLines * CAPTION_LINE_H : 0);
+    if (r < rowCount - 1) total += IMG_GAP;
+  }
+  return total;
 }
 
 export function estimateRowHeight(row: FormRow): number {
-  const h = CELL_PAD_V + textHeight(row.lines) + imagesHeight(row.images.length);
-  return Math.max(L.rowMinHeight, Math.round(h * 100) / 100);
+  const imgs = normalizeImages(row.images);
+  const raw = CELL_PAD_V + textHeight(row.lines) + imagesHeight(imgs);
+  // Add a small rounding safety cushion only when content exceeds the 1.9in template minimum
+  const buffered = raw > L.rowMinHeight ? raw + 0.04 : raw;
+  return Math.max(L.rowMinHeight, Math.round(buffered * 100) / 100);
 }
 
 // ---------- pagination ----------
@@ -78,16 +160,41 @@ interface PageRows {
   rows: { row: FormRow; h: number }[];
 }
 
-/** Splits very long text across pages (rare). Images stay with the last chunk. */
+/** Splits an individual paragraph that is taller than `budgetH` along word boundaries. */
+function splitGiantParagraph(paragraph: string, budgetH: number): string[] {
+  const maxLines = Math.max(1, Math.floor((budgetH - PARA_GAP) / LINE_H));
+  if (measureParagraphLines(paragraph) <= maxLines) return [paragraph];
+
+  const words = paragraph.trim().split(/\s+/);
+  const out: string[] = [];
+  let cur: string[] = [];
+  for (const word of words) {
+    const candidate = cur.length ? `${cur.join(' ')} ${word}` : word;
+    if (cur.length && measureParagraphLines(candidate) > maxLines) {
+      out.push(cur.join(' '));
+      cur = [word];
+    } else {
+      cur.push(word);
+    }
+  }
+  if (cur.length) out.push(cur.join(' '));
+  return out;
+}
+
+/** Splits very long rows across pages (including single giant paragraphs). Images stay with the last chunk. */
 function splitTallRow(row: FormRow, maxH: number): FormRow[] {
   if (estimateRowHeight(row) <= maxH) return [row];
+
+  const textOnlyBudget = Math.max(1.0, maxH - CELL_PAD_V - 0.1);
+  const expandedLines = row.lines.flatMap((p) => splitGiantParagraph(p, textOnlyBudget));
+
   const chunks: FormRow[] = [];
   let cur: string[] = [];
-  const budget = maxH - CELL_PAD_V - imagesHeight(row.images.length) - 0.1;
   let used = 0;
-  for (const p of row.lines) {
-    const ph = Math.max(1, Math.ceil(p.length / CHARS_PER_LINE)) * LINE_H + PARA_GAP;
-    if (used + ph > budget && cur.length) {
+
+  for (const p of expandedLines) {
+    const ph = measureParagraphLines(p) * LINE_H + PARA_GAP;
+    if (used + ph > textOnlyBudget && cur.length) {
       chunks.push({ dateLabel: chunks.length ? '(cont.)' : row.dateLabel, lines: cur, images: [] });
       cur = [];
       used = 0;
@@ -95,7 +202,16 @@ function splitTallRow(row: FormRow, maxH: number): FormRow[] {
     cur.push(p);
     used += ph;
   }
-  chunks.push({ dateLabel: chunks.length ? '(cont.)' : row.dateLabel, lines: cur, images: row.images });
+
+  const imgs = normalizeImages(row.images);
+  const imgH = imagesHeight(imgs);
+  // Check if remaining text + images fit together on one page
+  if (CELL_PAD_V + used + imgH + 0.06 <= maxH || !cur.length) {
+    chunks.push({ dateLabel: chunks.length ? '(cont.)' : row.dateLabel, lines: cur, images: imgs });
+  } else {
+    chunks.push({ dateLabel: chunks.length ? '(cont.)' : row.dateLabel, lines: cur, images: [] });
+    chunks.push({ dateLabel: '(cont.)', lines: [], images: imgs });
+  }
   return chunks;
 }
 
@@ -121,8 +237,8 @@ export function paginate(rowsIn: FormRow[]): { pages: PageRows[]; commentsOnOwnP
       y += h;
     }
   }
-  // If the supervisor block does not fit under the last row, it moves to its own page.
-  const commentsOnOwnPage = y + COMMENTS_BLOCK_H > L.pnRowsLimit;
+  // If the supervisor block does not fit under the last row on the current page, move it to its own page.
+  const commentsOnOwnPage = y + COMMENTS_BLOCK_H > limit;
   return { pages, commentsOnOwnPage };
 }
 
@@ -131,7 +247,7 @@ const css = `
 ${FORM_FONT_CSS}
 @page { size: 8.5in 11in; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: #fff; }
+html, body { background: #fff; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font-family: 'FormSans', 'Myriad Pro', 'Segoe UI', Roboto, Arial, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .page { position: relative; width: 8.5in; height: 11in; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
 .page:last-child { page-break-after: auto; break-after: auto; }
@@ -151,13 +267,22 @@ body { font-family: 'FormSans', 'Myriad Pro', 'Segoe UI', Roboto, Arial, sans-se
 .th-date { font-size: 10pt; font-weight: 700; text-align: center; }
 .th-det { font-size: 9pt; font-weight: 700; line-height: 0.16in; padding-left: 0.07in; padding-right: 0.07in; text-transform: uppercase; }
 .vc { display: flex; align-items: center; }
-.row { position: absolute; left: ${L.tableLeft}in; width: ${L.tableRight - L.tableLeft}in; display: flex; border-left: 0.5pt solid #000; border-right: 0.5pt solid #000; border-bottom: 0.5pt solid #000; }
-.cell-date { width: ${L.dateColRight - L.tableLeft}in; border-right: 0.5pt solid #000; padding: 0.05in 0.07in; font-size: 9pt; line-height: 0.17in; }
-.cell-det { flex: 1; padding: 0.07in 0.08in; font-size: 9pt; line-height: ${LINE_H}in; }
+.page-flow { position: absolute; left: 0; width: 8.5in; }
+.rows-wrap { margin-left: ${L.tableLeft}in; width: ${L.tableRight - L.tableLeft}in; }
+.rows-wrap.cont-top { border-top: 0.5pt solid #000; }
+.row { display: flex; width: 100%; min-height: ${L.rowMinHeight}in; border-left: 0.5pt solid #000; border-right: 0.5pt solid #000; border-bottom: 0.5pt solid #000; }
+.cell-date { width: ${L.dateColRight - L.tableLeft}in; flex-shrink: 0; border-right: 0.5pt solid #000; padding: 0.05in 0.07in; font-size: 9pt; line-height: 0.17in; }
+.cell-det { flex: 1; min-width: 0; padding: 0.07in 0.08in; font-size: ${BODY_FONT_PT}pt; line-height: ${LINE_H}in; }
 .cell-det p { margin: 0 0 ${PARA_GAP}in 0; overflow-wrap: anywhere; }
-.imgs { display: flex; flex-wrap: wrap; gap: ${IMG_GAP}in; margin-top: 0.08in; }
-.imgs img { width: ${IMG_W}in; height: ${IMG_H}in; object-fit: cover; border: 0.5pt solid #777; display: block; }
+.imgs { display: flex; flex-wrap: wrap; gap: ${IMG_GAP}in; margin-top: 0.08in; align-items: flex-start; }
+.img-item { width: ${IMG_W}in; margin: 0; }
+.img-item img { width: ${IMG_W}in; height: ${IMG_H}in; object-fit: cover; border: 0.5pt solid #777; display: block; }
+.img-item figcaption { margin-top: ${CAPTION_TOP_GAP}in; font-size: ${CAPTION_FONT_PT}pt; line-height: ${CAPTION_LINE_H}in; color: #333; text-align: center; overflow-wrap: anywhere; }
+.comments-wrap { position: relative; width: 8.5in; height: ${COMMENTS_BLOCK_H}in; }
 .sig-lbl { font-size: 11pt; font-weight: 700; line-height: 0.18in; text-align: right; }
+.sig-box { display: flex; align-items: center; justify-content: center; padding: 0.03in 0.08in; overflow: hidden; }
+.sig-img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; filter: contrast(1.35) brightness(1.06); }
+.sig-date-box { display: flex; align-items: center; padding: 0.04in 0.08in; font-size: 9.5pt; }
 .footer { left: 1.0in; font-size: 11pt; line-height: 0.2in; font-weight: 700; white-space: nowrap; }
 .footer .g { color: #7f7f7f; }
 .footer .pg { color: #7f7f7f; letter-spacing: 0.07in; }
@@ -206,25 +331,35 @@ function tableHeader(top: number, h: number): string {
 <div class="tbl gray vc" style="left:${L.dateColRight}in;width:${L.tableRight - L.dateColRight}in;top:${top}in;height:${h}in;border-left:0"><div class="th-det">Details and notes of work carried out, problems encountered and how solved etc., sketches and dimensions to be given wherever possible.</div></div>`;
 }
 
-function rowHtml(row: FormRow, top: number, h: number): string {
+function rowHtml(row: FormRow): string {
   const paras = row.lines.map((p) => `<p>${esc(p)}</p>`).join('');
-  const imgs = row.images.length
-    ? `<div class="imgs">${row.images.map((src) => `<img src="${src}" alt="proof" />`).join('')}</div>`
+  const norm = normalizeImages(row.images);
+  const imgs = norm.length
+    ? `<div class="imgs">${norm
+        .map((img) => {
+          const cap = img.caption?.trim();
+          return `<figure class="img-item"><img src="${img.uri}" alt="${esc(cap || 'proof')}" />${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+        })
+        .join('')}</div>`
     : '';
-  return `<div class="row" style="top:${top}in;height:${h}in"><div class="cell-date">${esc(row.dateLabel)}</div><div class="cell-det">${paras}${imgs}</div></div>`;
+  return `<div class="row"><div class="cell-date">${esc(row.dateLabel)}</div><div class="cell-det">${paras}${imgs}</div></div>`;
 }
 
-function commentsBlock(top: number, comments: string): string {
-  const t0 = top + L.gapBeforeComments;
+function commentsBlock(comments: string, signatureDataUri?: string | null, signatureDate?: string, topGap = L.gapBeforeComments): string {
+  const t0 = topGap;
   const bodyTop = t0 + L.commentsHeaderH;
   const sigTop = bodyTop + L.commentsBodyH + L.gapBeforeSignature;
+  const sigContent = signatureDataUri ? `<img class="sig-img" src="${signatureDataUri}" alt="Supervisor signature" />` : '';
+  const dateContent = signatureDate?.trim() ? esc(signatureDate.trim()) : '';
   return `
-<div class="tbl gray" style="left:0.42in;width:7.69in;top:${t0}in;height:${L.commentsHeaderH}in"><div style="font-size:11pt;font-weight:700;line-height:0.28in;padding-left:0.08in">SUPERVISOR COMMENTS FOR THE WEEK</div></div>
-<div class="tbl" style="left:0.42in;width:7.69in;top:${bodyTop}in;height:${L.commentsBodyH}in;padding:0.06in 0.08in;font-size:9pt;line-height:0.16in;white-space:pre-wrap;overflow:hidden">${esc(comments)}</div>
-<div class="abs sig-lbl" style="left:0.55in;width:0.95in;top:${sigTop + 0.1}in">Supervisor’s<br>Signature</div>
-<div class="tbl" style="left:1.55in;width:3.9in;top:${sigTop}in;height:${L.signatureH}in"></div>
-<div class="abs sig-lbl" style="left:5.45in;width:0.53in;top:${sigTop + 0.1}in">Date</div>
-<div class="tbl" style="left:6.06in;width:1.99in;top:${sigTop}in;height:${L.signatureH}in"></div>`;
+<div class="comments-wrap" style="height:${topGap + L.commentsHeaderH + L.commentsBodyH + L.gapBeforeSignature + L.signatureH}in">
+  <div class="tbl gray" style="left:0.42in;width:7.69in;top:${t0}in;height:${L.commentsHeaderH}in"><div style="font-size:11pt;font-weight:700;line-height:0.28in;padding-left:0.08in">SUPERVISOR COMMENTS FOR THE WEEK</div></div>
+  <div class="tbl" style="left:0.42in;width:7.69in;top:${bodyTop}in;height:${L.commentsBodyH}in;padding:0.06in 0.08in;font-size:9pt;line-height:0.16in;white-space:pre-wrap;overflow:hidden">${esc(comments)}</div>
+  <div class="abs sig-lbl" style="left:0.55in;width:0.95in;top:${sigTop + 0.1}in">Supervisor’s<br>Signature</div>
+  <div class="tbl sig-box" style="left:1.55in;width:3.9in;top:${sigTop}in;height:${L.signatureH}in">${sigContent}</div>
+  <div class="abs sig-lbl" style="left:5.45in;width:0.53in;top:${sigTop + 0.1}in">Date</div>
+  <div class="tbl sig-date-box" style="left:6.06in;width:1.99in;top:${sigTop}in;height:${L.signatureH}in">${dateContent}</div>
+</div>`;
 }
 
 export function buildFormHtml(data: WeekFormData): string {
@@ -233,22 +368,22 @@ export function buildFormHtml(data: WeekFormData): string {
 
   pages.forEach((pg, idx) => {
     const first = idx === 0;
-    let y = first ? L.p1RowsTop : L.pnRowsTop;
+    const flowTop = first ? L.p1RowsTop : L.pnRowsTop;
     let body = runningHeader();
     if (first) body += page1Top(data);
-    for (const { row, h } of pg.rows) {
-      body += rowHtml(row, y, h);
-      y += h;
-    }
+    const rowsMarkup = pg.rows.map(({ row }) => rowHtml(row)).join('');
     const isLast = idx === pages.length - 1;
-    if (isLast && !commentsOnOwnPage) body += commentsBlock(y, data.supervisorComments);
+    const commentsMarkup =
+      isLast && !commentsOnOwnPage ? commentsBlock(data.supervisorComments, data.signatureDataUri, data.signatureDate) : '';
+    body += `<div class="page-flow" style="top:${flowTop}in"><div class="rows-wrap${first ? '' : ' cont-top'}">${rowsMarkup}</div>${commentsMarkup}</div>`;
     body += footer(idx + 1);
     out.push(`<div class="page">${body}</div>`);
   });
 
   if (commentsOnOwnPage) {
+    const ownPageComments = commentsBlock(data.supervisorComments, data.signatureDataUri, data.signatureDate, 0);
     out.push(
-      `<div class="page">${runningHeader()}${commentsBlock(L.pnRowsTop - L.gapBeforeComments, data.supervisorComments)}${footer(pages.length + 1)}</div>`,
+      `<div class="page">${runningHeader()}<div class="page-flow" style="top:${L.pnRowsTop}in">${ownPageComments}</div>${footer(pages.length + 1)}</div>`,
     );
   }
 

@@ -1,26 +1,30 @@
 # Architecture
 
 ## Data (SQLite, on-device)
-profile(1 row) - logs(date UNIQUE, day_type, q_work, q_problems, q_learned, final_text) - images(log_id, uri, position) - week_meta(week_number, supervisor_comments, exported_at).
-Migrations are append-only in `src/db/index.ts` (PRAGMA user_version). Photos are files in `documentDirectory/proofs/`; the DB stores paths.
+- `profile` (1 row): student & internship metadata, plus optional `signature_uri` and `use_signature` (off by default).
+- `logs` (`date` UNIQUE, `day_type`, `q_work`, `q_problems`, `q_learned`, `final_text`, timestamps).
+- `images` (`log_id` FK cascade, `uri`, `caption`, `position`).
+- `week_meta` (`week_number`, `supervisor_comments`, `exported_at`, `ai_summary`, `summary_hash`, `signature_date`).
+- `app_prefs` (`key`, `value`): local preferences such as daily reminder settings.
 
-## Weeks
-Week 1 = the Mon-Sun week containing the start date. Each form lists Mon-Fri inside the internship period, plus any weekend
-day that has a log. Week maths is pure TypeScript in `src/utils/dates.ts` (unit-tested).
+Migrations are append-only in `src/db/index.ts` (`PRAGMA user_version`, currently v2).
+Photos live in `documentDirectory/proofs/`; optional scanned supervisor signature lives in `documentDirectory/signatures/`.
 
-## PDF pipeline
-logs -> `buildWeekFormData` (photos -> base64) -> `buildFormHtml` (absolute-positioned page 1 header, flowing rows, pagination)
--> `expo-print` printToFileAsync (US Letter) -> share sheet or Storage Access Framework folder save.
-`npm run preview:pdf` runs the identical HTML through desktop Chrome so layout work needs no phone.
+## Weeks, Holidays & Bundles
+- Week 1 = the Mon–Sun week containing `startDate`. Each form lists Mon–Fri inside the internship period plus any logged weekend day.
+- Four-week upload sets (`fourWeekBundles`) group Weeks 1–4, 5–8, etc. for one-tap 4-week ZIP export (`Set-01_Weeks-01-04.zip`).
+- Sri Lankan public & Full Moon Poya holidays live offline in `src/utils/holidays.ts` (official 2025–2027 Gazette calendars + fixed national & astronomical Poya fallback for 2028+).
+- Missed-day catch-up (`missedWorkdays`) drives the Dashboard catch-up banner and sequential `LogEntry` catch-up queue.
 
-## AI pipeline
-Three guided answers -> prompt -> Gemini (JSON {text, questions}) -> editable final text. Offline fallback: `basicCleanup`.
-Provider layer: `callGemini` / `callProxy` in `src/ai/aiClient.ts`; add providers there.
+## PDF Pipeline
+- `tools/build-assets.mjs` embeds the SLIIT logo, Source Sans 3 WOFF2 fonts, and exact OpenType `hmtx` glyph advance widths (`src/pdf/fontMetrics.ts`).
+- `logs` -> `buildWeekFormData` (4:3 photos with captions + optional scanned signature) -> `buildFormHtml` (exact glyph-width word-wrapping pagination + CSS flow rows + continuation page top border + US Letter 8.5×11in layout) -> `expo-print` (`textZoom: 100`) -> share sheet, Android SAF folder save, or 4-week ZIP bundle (`JSZip`).
 
-## Roadmap
-1. Word export: fill the original .docx via JSZip (edit word/document.xml; photos need media + relationships) or a small server.
-2. Cloud backup of photos (Drive) and restore from JSON.
-3. Week AI summary on the dashboard (`summariseWeek` already exists, not wired to UI).
-4. Reminders: daily notification at 5 pm if today is not logged (expo-notifications).
-5. Per-faculty templates: make `formHtml.ts` configurable for other forms.
-6. iOS build (code is cross-platform except the Android date picker and folder save).
+## Backup, Restore & Reminders
+- Full ZIP backup (`src/utils/backup.ts` + `src/utils/backupFormat.ts`) packages `backup.json` (v2 manifest) + all `proofs/*` + `signature/*`. Restore validates the archive (or legacy v1 JSON), previews counts to the user, extracts media, and replaces SQLite atomically in one transaction.
+- Daily reminders (`src/utils/reminders.ts` + `src/utils/reminderSchedule.ts`) schedule local notifications via `expo-notifications` for the next 14 upcoming unlogged workdays at the chosen time (default 5:00 PM) and automatically re-sync when logs are saved/deleted so logging today cancels today's alert immediately.
+
+## AI Pipeline
+- Three guided answers -> prompt -> Gemini (`JSON {text, questions}`) with 25s timeout & model fallback -> editable final text. Offline fallback: `basicCleanup` + `composeFromAnswers`.
+- Weekly summaries (`summariseWeek`) are cached in `week_meta` with a content hash (`hashWeekLogs`) and surfaced on Dashboard cards & `WeekDetailScreen`, with an instant offline extractive fallback (`offlineWeekSummary`).
+- Provider layer: `callGemini` / `callProxy` in `src/ai/aiClient.ts`.

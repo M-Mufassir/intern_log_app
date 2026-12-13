@@ -28,7 +28,11 @@ export const sampleWeek: WeekFormData = {
         'Began implementing a complete workflow diagram to visualize how the system would function.',
         'Visited a client site to fix a router connected via a fiber-to-converter setup. As the client was already using a firewall, we proposed an alternative: providing a Layer 3 (L3) switch instead of a standard router, as it would offer better performance for their setup.',
       ],
-      images: [fakePhoto('Proof 1', 210), fakePhoto('Proof 2', 25), fakePhoto('Proof 3', 130)],
+      images: [
+        { uri: fakePhoto('Proof 1', 210), caption: 'Workflow diagram' },
+        { uri: fakePhoto('Proof 2', 25), caption: 'Fiber converter' },
+        { uri: fakePhoto('Proof 3', 130), caption: 'L3 switch setup' },
+      ],
     },
     {
       dateLabel: '19 Aug 2026',

@@ -21,19 +21,35 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["CAMERA"],
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
       "expo-sqlite",
       "expo-secure-store",
+      "expo-document-picker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#3B4CCA"
+        }
+      ],
       [
         "expo-image-picker",
         {
           "cameraPermission": "Intern Diary needs the camera so you can attach proof photos to your daily log.",
-          "photosPermission": "Intern Diary needs your photos so you can attach proof images to your daily log."
+          "photosPermission": "Intern Diary needs your photos so you can attach proof images to your daily log.",
+          "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "36f558c8-d637-41a8-8d21-3184926e4b38"
+      }
+    }
   }
 }

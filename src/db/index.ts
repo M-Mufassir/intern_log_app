@@ -53,7 +53,18 @@ const MIGRATIONS: string[] = [
     exported_at TEXT
   );
   `,
-  // v2 - add future migrations here (append only, never edit old ones)
+  // v2 - week AI summaries, optional scanned signature, app preferences (reminders)
+  `
+  ALTER TABLE profile ADD COLUMN signature_uri TEXT NOT NULL DEFAULT '';
+  ALTER TABLE profile ADD COLUMN use_signature INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE week_meta ADD COLUMN ai_summary TEXT NOT NULL DEFAULT '';
+  ALTER TABLE week_meta ADD COLUMN summary_hash TEXT NOT NULL DEFAULT '';
+  ALTER TABLE week_meta ADD COLUMN signature_date TEXT NOT NULL DEFAULT '';
+  CREATE TABLE IF NOT EXISTS app_prefs (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 async function migrate(db: SQLite.SQLiteDatabase) {

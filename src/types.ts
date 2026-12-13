@@ -9,6 +9,10 @@ export interface Profile {
   /** ISO date (YYYY-MM-DD) of the first internship day */
   startDate: string;
   durationMonths: number;
+  /** Optional scanned supervisor signature file:// URI stored locally */
+  signatureUri?: string;
+  /** Optional default toggle for placing scanned signature in PDF (OFF by default) */
+  useSignature?: boolean;
 }
 
 export interface ProofImage {
@@ -45,6 +49,32 @@ export interface WeekMeta {
   weekNumber: number;
   supervisorComments: string;
   exportedAt: string | null;
+  aiSummary: string;
+  summaryHash: string;
+  signatureDate: string;
+}
+
+export interface ReminderSettings {
+  enabled: boolean;
+  /** Local 24-hour clock hour (0-23), default 17 (5:00 PM) */
+  hour: number;
+  /** Minute (0-59), default 0 */
+  minute: number;
+  /** Skip Sri Lankan public/Poya holidays when scheduling daily reminders */
+  skipHolidays: boolean;
+}
+
+export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
+  enabled: false,
+  hour: 17,
+  minute: 0,
+  skipHolidays: true,
+};
+
+/** One proof photo embedded in the PDF form, with optional caption. */
+export interface FormImage {
+  uri: string;
+  caption?: string;
 }
 
 /** One row of the weekly table, ready for the PDF generator. */
@@ -53,8 +83,8 @@ export interface FormRow {
   dateLabel: string;
   /** Paragraphs shown in the DETAILS cell */
   lines: string[];
-  /** Base64 data URIs for proof photos (already cropped/compressed) */
-  images: string[];
+  /** Base64 data URIs (or FormImage objects with captions) for proof photos */
+  images: (string | FormImage)[];
 }
 
 /** Everything the PDF generator needs for one weekly form. */
@@ -66,6 +96,10 @@ export interface WeekFormData {
   supervisorName: string;
   rows: FormRow[];
   supervisorComments: string;
+  /** Optional scanned supervisor signature data URI (opt-in only) */
+  signatureDataUri?: string | null;
+  /** Optional signature date text printed in the Date box (e.g. "21 Aug 2026") */
+  signatureDate?: string;
 }
 
 export const DAY_TYPE_LABEL: Record<DayType, string> = {

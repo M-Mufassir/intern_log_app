@@ -1,12 +1,20 @@
 import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
+import { computeCentreCrop, PROOF_H, PROOF_W, SIGNATURE_MAX_W } from './imageMath';
 
-// Every proof photo is centre-cropped to 4:3 and shrunk, so all photos in the PDF have the SAME size.
-// (The PDF cell size is IMG_W x IMG_H in src/pdf/formHtml.ts - keep the ratio in sync.)
-export const PROOF_W = 800;
-export const PROOF_H = 600;
-const PROOF_DIR = `${FileSystem.documentDirectory}proofs/`;
+export { computeCentreCrop, PROOF_H, PROOF_W, SIGNATURE_MAX_W };
+
+export function proofsDir(): string {
+  const base = FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? '';
+  return `${base}proofs/`;
+}
+
+export function signaturesDir(): string {
+  const base = FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? '';
+  return `${base}signatures/`;
+}
 
 async function ensureDir(dir: string) {
   const info = await FileSystem.getInfoAsync(dir);
@@ -19,37 +27,129 @@ export async function pickProofImage(source: 'camera' | 'gallery'): Promise<stri
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) throw new Error('Camera permission was denied. You can allow it in the phone settings.');
-    result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+    result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
   } else {
-    result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    if (Platform.OS === 'ios') {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) throw new Error('Photos permission was denied. You can allow it in the phone settings.');
+    }
+    result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
   }
   if (result.canceled || !result.assets?.length) return null;
   const a = result.assets[0];
-  return prepareProofImage(a.uri, a.width, a.height);
+  return prepareProofImage(a.uri);
 }
 
-export async function prepareProofImage(uri: string, w: number, h: number): Promise<string> {
-  const target = PROOF_W / PROOF_H; // 4:3
-  let cropW = w;
-  let cropH = h;
-  if (w / h > target) cropW = Math.round(h * target);
-  else cropH = Math.round(w / target);
-  const originX = Math.round((w - cropW) / 2);
-  const originY = Math.round((h - cropH) / 2);
+/**
+ * Recovers an Android ImagePicker photo if the OS killed MainActivity while the camera was open.
+ */
+export async function recoverPendingProofImage(): Promise<string | null> {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const pending = await ImagePicker.getPendingResultAsync();
+    if (!pending) return null;
+    if ('canceled' in pending && !pending.canceled && pending.assets?.length) {
+      return await prepareProofImage(pending.assets[0].uri);
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
 
-  const out = await ImageManipulator.manipulateAsync(
-    uri,
-    [{ crop: { originX, originY, width: cropW, height: cropH } }, { resize: { width: PROOF_W } }],
-    { compress: 0.75, format: ImageManipulator.SaveFormat.JPEG },
-  );
-  await ensureDir(PROOF_DIR);
-  const dest = `${PROOF_DIR}proof-${Date.now()}-${Math.floor(Math.random() * 1e4)}.jpg`;
-  await FileSystem.copyAsync({ from: out.uri, to: dest });
-  await FileSystem.deleteAsync(out.uri, { idempotent: true });
-  return dest;
+/**
+ * Uses the modern contextual ImageManipulator API with maxWidth/maxHeight downsampling first so:
+ * 1. 48-108MP Android camera photos never trigger OOM.
+ * 2. Crop dimensions are read from the ACTUAL EXIF-oriented decoded bitmap (zero ImageInvalidCropException).
+ */
+export async function prepareProofImage(uri: string): Promise<string> {
+  // Step 1: decode & downsample safely to get the exact EXIF-applied bitmap dimensions
+  const probeCtx = ImageManipulator.manipulate(uri, { maxWidth: 2400, maxHeight: 2400 });
+  const probe = await probeCtx.renderAsync();
+  try {
+    const crop = computeCentreCrop(probe.width, probe.height, PROOF_W / PROOF_H);
+
+    // Step 2: centre-crop to 4:3 and resize to PROOF_W x PROOF_H directly on the decoded bitmap ref
+    const ctx = ImageManipulator.manipulate(probe);
+    ctx.crop(crop);
+    ctx.resize({ width: PROOF_W });
+    const rendered = await ctx.renderAsync();
+    try {
+      const out = await rendered.saveAsync({ compress: 0.75, format: SaveFormat.JPEG });
+
+      const dir = proofsDir();
+      await ensureDir(dir);
+      const dest = `${dir}proof-${Date.now()}-${Math.floor(Math.random() * 1e5)}.jpg`;
+      await FileSystem.copyAsync({ from: out.uri, to: dest });
+      await FileSystem.deleteAsync(out.uri, { idempotent: true });
+      return dest;
+    } finally {
+      rendered.release();
+      ctx.release();
+    }
+  } finally {
+    probe.release();
+    probeCtx.release();
+  }
+}
+
+/**
+ * Photographs or picks a supervisor's signature written on paper.
+ * Uses native interactive crop (4:1 landscape ratio) so the intern can tightly frame just the signature.
+ */
+export async function pickSignatureImage(source: 'camera' | 'gallery'): Promise<string | null> {
+  let result: ImagePicker.ImagePickerResult;
+  if (source === 'camera') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) throw new Error('Camera permission was denied. You can allow it in the phone settings.');
+    result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 1],
+      quality: 0.9,
+    });
+  } else {
+    if (Platform.OS === 'ios') {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) throw new Error('Photos permission was denied. You can allow it in the phone settings.');
+    }
+    result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 1],
+      quality: 0.9,
+    });
+  }
+  if (result.canceled || !result.assets?.length) return null;
+  const a = result.assets[0];
+
+  const probeCtx = ImageManipulator.manipulate(a.uri, { maxWidth: 1600, maxHeight: 1600 });
+  const probe = await probeCtx.renderAsync();
+  try {
+    const ctx = ImageManipulator.manipulate(probe);
+    if (probe.width > SIGNATURE_MAX_W) ctx.resize({ width: SIGNATURE_MAX_W });
+    const rendered = await ctx.renderAsync();
+    try {
+      const out = await rendered.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
+
+      const dir = signaturesDir();
+      await ensureDir(dir);
+      const dest = `${dir}sig-${Date.now()}.jpg`;
+      await FileSystem.copyAsync({ from: out.uri, to: dest });
+      await FileSystem.deleteAsync(out.uri, { idempotent: true });
+      return dest;
+    } finally {
+      rendered.release();
+      ctx.release();
+    }
+  } finally {
+    probe.release();
+    probeCtx.release();
+  }
 }
 
 export async function deleteImageFile(uri: string): Promise<void> {
+  if (!uri) return;
   try {
     await FileSystem.deleteAsync(uri, { idempotent: true });
   } catch {
@@ -59,9 +159,11 @@ export async function deleteImageFile(uri: string): Promise<void> {
 
 /** Reads a stored photo as a data URI for embedding inside the PDF HTML. */
 export async function imageToDataUri(uri: string): Promise<string | null> {
+  if (!uri) return null;
   try {
     const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
-    return `data:image/jpeg;base64,${b64}`;
+    const mime = uri.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+    return `data:${mime};base64,${b64}`;
   } catch {
     return null; // file missing - the PDF just skips it
   }

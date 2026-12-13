@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
-import { Button, Chip, Field } from '../components/ui';
+import { Button, Card, Chip, Field } from '../components/ui';
 import { DateField } from '../components/DateField';
 import { colors, font, spacing } from '../theme';
 import { todayISO } from '../utils/dates';
@@ -12,6 +14,7 @@ import { todayISO } from '../utils/dates';
 export default function OnboardingScreen({ route }: any) {
   const editing = route?.params?.edit === true;
   const nav = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const { profile, updateProfile } = useApp();
 
   const [name, setName] = useState(profile?.name ?? '');
@@ -23,11 +26,11 @@ export default function OnboardingScreen({ route }: any) {
   const [months, setMonths] = useState(profile?.durationMonths ?? 6);
   const [saving, setSaving] = useState(false);
 
-  const save = async () => {
-    if (!name.trim() || !studentId.trim() || !title.trim() || !spec.trim()) {
-      Alert.alert('Missing details', 'Name, Student ID, Internship title and Specialisation are required.');
-      return;
-    }
+  const scheduleChanged = Boolean(
+    editing && profile && (start !== profile.startDate || months !== profile.durationMonths),
+  );
+
+  const commitSave = async () => {
     setSaving(true);
     try {
       await updateProfile({
@@ -45,9 +48,35 @@ export default function OnboardingScreen({ route }: any) {
     }
   };
 
+  const save = async () => {
+    if (!name.trim() || !studentId.trim() || !title.trim() || !spec.trim()) {
+      Alert.alert('Missing details', 'Name, Student ID, Internship title and Specialisation are required.');
+      return;
+    }
+    if (scheduleChanged) {
+      Alert.alert(
+        'Shift internship weeks?',
+        'Changing the start date or length shifts which days belong to Week 1, Week 2, etc.\n\nYour daily logs and photos are stored by calendar date and will NOT be lost, but saved weekly comments, AI summaries, and export dates may line up with different weeks.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Update dates', style: 'destructive', onPress: commitSave },
+        ],
+      );
+      return;
+    }
+    await commitSave();
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingTop: editing ? spacing.lg : insets.top + spacing.lg,
+          paddingBottom: Math.max(60, insets.bottom + 36),
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
         {!editing && (
           <LinearGradient colors={[colors.primary, colors.bg]} style={{ borderRadius: 24, padding: spacing.xl, marginBottom: spacing.xl }}>
             <Text style={{ color: colors.accent, fontFamily: 'monospace', fontSize: 12 }}>{'> init intern_diary()'}</Text>
@@ -69,11 +98,23 @@ export default function OnboardingScreen({ route }: any) {
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8, textTransform: 'uppercase' }}>
           Internship length
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.lg }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md }}>
           {[1, 2, 3, 4, 5, 6, 8, 9, 12].map((m) => (
             <Chip key={m} label={`${m} month${m > 1 ? 's' : ''}`} active={months === m} onPress={() => setMonths(m)} />
           ))}
         </View>
+
+        {scheduleChanged && (
+          <Card style={{ borderColor: colors.warn, marginBottom: spacing.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <Ionicons name="warning-outline" size={18} color={colors.warn} />
+              <Text style={[font.body, { color: colors.warn, fontWeight: '700' }]}>Week numbering will shift</Text>
+            </View>
+            <Text style={font.small}>
+              Your existing daily logs stay attached to their calendar dates, but which week each day belongs to (and any saved weekly comments or AI summaries) will shift.
+            </Text>
+          </Card>
+        )}
 
         <Button title={editing ? 'Save changes' : 'Start my diary'} onPress={save} loading={saving} />
       </ScrollView>

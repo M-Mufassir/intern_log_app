@@ -14,6 +14,22 @@ export class AiError extends Error {
 
 // If the chosen model name is retired (HTTP 404) these are tried in order.
 const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
+const REQUEST_TIMEOUT_MS = 25_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      throw new AiError('AI request timed out. Check your internet connection or use Quick tidy offline.', 'network');
+    }
+    throw new AiError('No internet connection. You can still write and save your log offline.', 'network');
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function callGemini(settings: AiSettings, prompt: string, json: boolean, system: string): Promise<string> {
   if (!settings.apiKey.trim()) throw new AiError('Add your free Gemini API key in Settings first.', 'config');
@@ -21,9 +37,9 @@ async function callGemini(settings: AiSettings, prompt: string, json: boolean, s
   let lastErr: AiError | null = null;
 
   for (const model of models) {
-    let res: Response;
-    try {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.apiKey.trim() },
         body: JSON.stringify({
@@ -35,10 +51,8 @@ async function callGemini(settings: AiSettings, prompt: string, json: boolean, s
             ...(json ? { responseMimeType: 'application/json' } : {}),
           },
         }),
-      });
-    } catch {
-      throw new AiError('No internet connection. You can still write and save your log offline.', 'network');
-    }
+      },
+    );
     if (res.status === 404) {
       lastErr = new AiError(`Model "${model}" is not available.`, 'bad-response');
       continue; // try next model
@@ -49,9 +63,21 @@ async function callGemini(settings: AiSettings, prompt: string, json: boolean, s
     }
     if (!res.ok) throw new AiError(`AI service error (${res.status}). Try again later.`, 'network');
 
-    const data: any = await res.json();
-    const text: string | undefined = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('');
-    if (!text) throw new AiError('The AI returned an empty answer. Try again.', 'bad-response');
+    let data: any;
+    try {
+      data = await res.json();
+    } catch {
+      throw new AiError('The AI returned an unreadable response. Try again.', 'bad-response');
+    }
+    const candidate = data?.candidates?.[0];
+    const text: string | undefined = candidate?.content?.parts?.map((p: any) => p.text ?? '').join('');
+    if (!text) {
+      const reason = candidate?.finishReason;
+      if (reason === 'SAFETY') {
+        throw new AiError('The AI safety filter blocked this entry. Rephrase any sensitive wording and try again.', 'bad-response');
+      }
+      throw new AiError('The AI returned an empty answer. Try again.', 'bad-response');
+    }
     return text;
   }
   throw lastErr ?? new AiError('No Gemini model could be reached.', 'bad-response');
@@ -59,19 +85,19 @@ async function callGemini(settings: AiSettings, prompt: string, json: boolean, s
 
 async function callProxy(settings: AiSettings, prompt: string, json: boolean, system: string): Promise<string> {
   if (!settings.proxyUrl.trim()) throw new AiError('Set the AI proxy URL in Settings.', 'config');
-  let res: Response;
-  try {
-    res = await fetch(settings.proxyUrl.trim(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ system, prompt, json }),
-    });
-  } catch {
-    throw new AiError('No internet connection. You can still write and save your log offline.', 'network');
-  }
+  const res = await fetchWithTimeout(settings.proxyUrl.trim(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ system, prompt, json }),
+  });
   if (res.status === 429) throw new AiError('Daily AI limit reached. Try again tomorrow.', 'quota');
   if (!res.ok) throw new AiError(`AI proxy error (${res.status}).`, 'network');
-  const data: any = await res.json();
+  let data: any;
+  try {
+    data = await res.json();
+  } catch {
+    throw new AiError('The AI proxy returned an unreadable answer.', 'bad-response');
+  }
   if (typeof data?.text !== 'string') throw new AiError('The AI proxy returned an unexpected answer.', 'bad-response');
   return data.text;
 }

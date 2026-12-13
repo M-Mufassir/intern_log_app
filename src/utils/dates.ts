@@ -111,6 +111,65 @@ export function allWeeks(startISO: string, durationMonths: number): WeekRange[] 
   return Array.from({ length: n }, (_, i) => weekRange(startISO, durationMonths, i + 1));
 }
 
+export interface FourWeekBundle {
+  setNumber: number;
+  startWeek: number;
+  endWeek: number;
+  weekNumbers: number[];
+  workdays: string[];
+  label: string;
+}
+
+/**
+ * Groups internship weeks into 4-week upload sets (Form I-3A: "upload duly filled set of forms at end of four weeks").
+ * Final set may contain 1-4 weeks depending on total internship length.
+ */
+export function fourWeekBundles(startISO: string, durationMonths: number): FourWeekBundle[] {
+  const weeks = allWeeks(startISO, durationMonths);
+  const bundles: FourWeekBundle[] = [];
+  for (let i = 0; i < weeks.length; i += 4) {
+    const slice = weeks.slice(i, i + 4);
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    const a = parseISO(first.monday);
+    const b = parseISO(last.friday);
+    const label = `${a.getDate()} ${MONTHS[a.getMonth()]} - ${b.getDate()} ${MONTHS[b.getMonth()]} ${b.getFullYear()}`;
+    bundles.push({
+      setNumber: bundles.length + 1,
+      startWeek: first.weekNumber,
+      endWeek: last.weekNumber,
+      weekNumbers: slice.map((w) => w.weekNumber),
+      workdays: slice.flatMap((w) => w.workdays),
+      label,
+    });
+  }
+  return bundles;
+}
+
+/**
+ * Returns sorted unlogged working days (Mon-Fri) inside the internship up to `cutoff`.
+ * By default `includeToday = false` so today (which has its own primary CTA) is not counted as "missed" yet,
+ * except when the internship already ended before today.
+ */
+export function missedWorkdays(
+  startISO: string,
+  durationMonths: number,
+  today: string,
+  loggedDates: Set<string>,
+  includeToday = false,
+): string[] {
+  const end = internshipEnd(startISO, durationMonths);
+  const yesterday = addDays(today, -1);
+  const upper = includeToday ? (today < end ? today : end) : yesterday < end ? yesterday : end;
+  if (upper < startISO) return [];
+  const missed: string[] = [];
+  for (let d = startISO; d <= upper; d = addDays(d, 1)) {
+    if (isWeekend(d)) continue;
+    if (!loggedDates.has(d)) missed.push(d);
+  }
+  return missed;
+}
+
 /** Validates "YYYY-MM-DD" and that it is a real calendar date. */
 export function isValidISO(iso: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
